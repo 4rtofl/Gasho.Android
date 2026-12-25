@@ -14,4 +14,6 @@ cd "$(dirname "$0")/.."
 targets=()
 for abi in "$@"; do targets+=(-t "$abi"); done
 cargo ndk "${targets[@]}" -P 26 -o target/apk/jniLibs build --release --locked --lib
+# gpui-mobile is a cdylib too, and cargo-ndk copies its own library as well, which nothing loads: the app's has it in it.
+rm -f target/apk/jniLibs/*/libgpui_mobile.so
 ls -l target/apk/jniLibs/*/
