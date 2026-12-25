@@ -4,7 +4,7 @@
 
 // Installs the APK on the running emulator and checks what 4rtofl/Gasho.Android#2 says of it, with a stand-in for
 // gasho-hub on this machine: the registration, the list of sessions and a conversation, the app started again, the
-// keyboard, the activity made anew, and a notification. What each check showed is kept as pictures, with the log.
+// keyboard, a link, the activity made anew, and a notification. What each check showed is kept as pictures, with the log.
 //
 //   node ci/emulator.mjs --apk <app-debug.apk> [--gpui target/gasho-gpui] [--out out] [--only pair,keyboard]
 //
@@ -46,6 +46,8 @@ const SERVER_URL = [205, 532];
 const REGISTER = [205, 589];
 const FIRST_SESSION = [205, 635];
 const SECOND_SESSION = [205, 749];
+/** In the conversation of s2: the last line of the answer, which is a link. */
+const LINK = [120, 390];
 /** Of a conversation's message box, from the bottom of what is seen of the window. */
 const MESSAGE_ABOVE = 117;
 const SEND_ABOVE = 72;
@@ -192,9 +194,10 @@ const entry = (uuid, role, minutes, text) => ({
   role,
   blocks: [{ type: "text", text }],
 });
+const LINKED = "https://example.com/ci/runs/1";
 const entries = [
   entry("u1", "user", 2, "ビルドが落ちています。直してください。"),
-  entry("a1", "assistant", 1, "`Cargo.lock` のバージョンが合っていませんでした。\n\n- バージョンを合わせました\n- CI を流し直しています 🙏"),
+  entry("a1", "assistant", 1, `\`Cargo.lock\` のバージョンが合っていませんでした。\n\n- バージョンを合わせました\n- CI を流し直しています 🙏\n- ${LINKED}`),
 ];
 const device = { deviceId: "phone", token: `gasho-secret-${Math.random().toString(36).slice(2)}`, name: "Android" };
 const hub = await startWebHub({
@@ -282,6 +285,19 @@ const checks = {
     tapPx(width - SEND_FROM_RIGHT * density, height - below - SEND_ABOVE * density);
     await until("the message is sent", () => told("session.input", "s2").some(({ text }) => text === "hello"));
     await shot("sent");
+  },
+
+  // 会話のリンク：gpui-mobile はまだ開けない（URL をログに書くだけ）。押しても、落ちずに使い続けられる
+  async link() {
+    await startRegistered();
+    await openSession(SECOND_SESSION, "s2");
+    const [process, from] = [pid(), log.length];
+    tap(LINK);
+    await until("the link is pressed", () => log.slice(from).includes(`open_url(${LINKED})`));
+    await wait(3000);
+    assert.equal(pid(), process, "the same process after the link");
+    await shot("pressed");
+    say(`  link: in front after it: ${tried(() => shell("dumpsys window | grep mCurrentFocus"))}`);
   },
 
   // 完了の条件 5：Activity を作り直しても落ちず、つなぎ直して、そのあいだの会話が出る
