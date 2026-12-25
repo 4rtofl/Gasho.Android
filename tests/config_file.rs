@@ -30,7 +30,10 @@ fn what_was_saved_last_is_read_back_and_nothing_before_the_first() {
     let again = ConfigFile::new(folder.clone());
     assert_eq!(again.read().unwrap().as_deref(), Some(r#"{"server":"http://b"}"#));
     // Nothing else is left with a token in it.
-    let left: Vec<_> = fs::read_dir(&folder).unwrap().map(|one| one.unwrap().file_name()).collect();
+    let left: Vec<_> = fs::read_dir(&folder)
+        .unwrap()
+        .map(|one| one.unwrap().file_name())
+        .collect();
     assert_eq!(left, ["config.json"]);
     fs::remove_dir_all(folder).unwrap();
 }
@@ -43,7 +46,10 @@ fn what_was_saved_before_stays_when_it_cannot_be_saved() {
     // A folder where the new file is written first.
     fs::create_dir(folder.join("config.json.new")).unwrap();
     let why = kept.save(r#"{"token":"gasho-secret-1"}"#).unwrap_err();
-    assert!(!why.contains("gasho-secret-1"), "the reason is shown, and the token is not: {why}");
+    assert!(
+        !why.contains("gasho-secret-1"),
+        "the reason is shown, and the token is not: {why}"
+    );
     assert_eq!(kept.read().unwrap().as_deref(), Some("{}"));
     fs::remove_dir_all(folder).unwrap();
 }
@@ -64,7 +70,9 @@ fn no_other_user_reads_the_file() {
 fn saved_from_several_threads_it_is_whole() {
     let folder = folder("threads");
     let kept = Arc::new(ConfigFile::new(folder.clone()));
-    let texts: Vec<String> = (0..8u8).map(|n| char::from(b'a' + n).to_string().repeat(50_000)).collect();
+    let texts: Vec<String> = (0..8u8)
+        .map(|n| char::from(b'a' + n).to_string().repeat(50_000))
+        .collect();
     let saving: Vec<_> = texts
         .iter()
         .cloned()

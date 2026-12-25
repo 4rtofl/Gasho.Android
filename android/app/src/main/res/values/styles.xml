@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+<resources>
+    <!-- The screens' own ground (Gasho.GPUI, src/ui/theme/palette.rs), for what shows before the first of them. -->
+    <color name="ground">#FF0A0A0A</color>
+    <color name="icon_ground">#FFFFFFFF</color>
+
+    <style name="Screens" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@color/ground</item>
+        <item name="android:navigationBarColor">@color/ground</item>
+    </style>
+
+    <!-- Until the window of the screens is open (gpui-mobile's GpuiActivity). -->
+    <style name="Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ground</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Screens</item>
+    </style>
+</resources>

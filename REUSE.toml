@@ -1,10 +1,24 @@
 version = 1
 
-# Files that cannot hold a comment, and .gitignore, which is kept without one.
+# Files that cannot hold a comment, and those kept without one.
 [[annotations]]
 path = [
   "**/*.json",
   ".gitignore",
+  "Cargo.lock",
+  "rustfmt.toml",
 ]
 SPDX-FileCopyrightText = "2026 4rtofl"
 SPDX-License-Identifier = "MPL-2.0"
+
+# Gradle's own wrapper, as `gradle wrapper` of Gradle 9.9.2 writes it.
+[[annotations]]
+path = [
+  "android/gradlew",
+  "android/gradlew.bat",
+  "android/gradle/wrapper/gradle-wrapper.jar",
+  "android/gradle/wrapper/gradle-wrapper.properties",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2015 the original authors"
+SPDX-License-Identifier = "Apache-2.0"
