@@ -2,13 +2,16 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-# Checks every pull request and every push to main. For now only the license notices (job fmt); the checks of the
-# Android app (Rust and Gradle) come with 4rtofl/Gasho.Epic#1768, which adds its jobs to this workflow.
+# Checks every pull request and every push to main: the license notices, the format and the pinned Gasho.GPUI (fmt), the
+# shell's tests and lints (test), the library for each ABI (rust), the APK (apk, kept as an Artifact), and the APK started
+# on an emulator with a stand-in for gasho-hub (emulator, its pictures and log kept as an Artifact).
 name: CI
 
 on:
   # Not limited to a base branch, so that a pull request stacked on another one is checked too.
   pull_request:
+    # ready_for_review: a draft may have a Gasho.GPUI that is not on its main yet, any other may not (fmt).
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -21,6 +24,12 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_NDK_VERSION: 4.1.2
+
+# The required checks are these jobs, by name. A job skipped as one it needs failed counts as passed: each of them is to
+# be required, not the last alone.
 jobs:
   fmt:
     name: fmt
@@ -30,3 +39,135 @@ jobs:
       # Every file says its copyright and license (REUSE: https://reuse.software/; REUSE.toml for the files that cannot
       # hold a comment).
       - run: pipx run reuse==6.3.0 lint
+      - run: cargo fmt --all --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # What goes into main has a Gasho.GPUI of its main (Cargo.toml).
+      - run: node --test ci/gpui-on-main.test.mjs
+      - run: ci/gpui-on-main.sh ${{ github.event.pull_request.draft && '--draft' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # The tests of what of the shell needs no Android, and the lints of all of it.
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # The one of rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+      - run: cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
+      - run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
+          cargo ndk -t arm64-v8a -P 26 clippy --locked --lib -- -D warnings
+
+  rust:
+    name: rust (${{ matrix.abi }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - uses: actions/checkout@v4
+      # The one of rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.abi }}
+      - run: cargo install cargo-ndk --version "$CARGO_NDK_VERSION" --locked
+      - run: ANDROID_NDK_HOME="$ANDROID_NDK_ROOT" ci/build-rust.sh ${{ matrix.abi }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jniLibs-${{ matrix.abi }}
+          path: target/apk/jniLibs
+          if-no-files-found: error
+          retention-days: 3
+
+  apk:
+    name: apk
+    needs: rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: jniLibs-*
+          merge-multiple: true
+          path: target/apk/jniLibs
+      - run: ci/fetch-sources.sh
+      - run: ci/prepare-apk.sh
+      - name: Assemble the APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug -PversionCode=${{ github.run_number }} -PversionName="0.1.0-${COMMIT:0:8}"
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: mv android/app/build/outputs/apk/debug/app-debug.apk gasho-canary.apk
+      - name: Summary
+        run: |
+          {
+            echo "## APK"
+            echo
+            echo "- Gasho.GPUI：[\`$(ci/pinned.sh gasho-gpui | cut -c1-10)\`](https://github.com/4rtofl/Gasho.GPUI/commit/$(ci/pinned.sh gasho-gpui))"
+            echo "- gpui-mobile：[\`$(ci/pinned.sh gpui-mobile | cut -c1-10)\`](https://github.com/4rtofl/gpui-mobile/commit/$(ci/pinned.sh gpui-mobile))"
+            echo
+            echo '```'
+            du -h gasho-canary.apk
+            unzip -lv gasho-canary.apk | sort -k3 -n -r | head -20
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gasho-canary-apk
+          path: gasho-canary.apk
+          if-no-files-found: error
+
+  emulator:
+    name: emulator
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: gasho-canary-apk
+      - run: ci/fetch-sources.sh gasho-gpui
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start on an emulator and check
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node ci/emulator.mjs --apk gasho-canary.apk --out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator
+          path: out
+          if-no-files-found: warn

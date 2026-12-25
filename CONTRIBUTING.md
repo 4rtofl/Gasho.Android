@@ -18,7 +18,7 @@ main のルールセットは、PR に次のチェックを求めます。通ら
   - fork からの PR には付きません。fork からの PR は受け付けません（[Gasho.Epic の CONTRIBUTING.md](https://github.com/4rtofl/Gasho.Epic/blob/main/CONTRIBUTING.md)）
   - 判定と付け方は、[Gasho.Epic の README の「sub PR の自動マージ」](https://github.com/4rtofl/Gasho.Epic/blob/main/README.md#承認の要る-epic-の-sub-prepic-approved)にあります
 
-CI（`.github/workflows/ci.yml`）の `fmt`（`reuse lint`）は、まだ必須のチェックではありません。CI の job は、アプリの CI ができてから、[4rtofl/Gasho.Epic#1768](https://github.com/4rtofl/Gasho.Epic/issues/1768) でルールセットとここに足します。
+CI（`.github/workflows/ci.yml`）の job（`fmt`・`test`・`rust (arm64-v8a)`・`rust (x86_64)`・`apk`・`emulator`。することは下の「[CI](#ci)」）は、まだ必須のチェックではありません。ルールセットに足すのは、組織の管理者です（[4rtofl/Gasho.Epic#1768](https://github.com/4rtofl/Gasho.Epic/issues/1768)）。足すときは、6 つすべてを足します。前の job が落ちて飛ばされた job は、GitHub が通ったものとして数えるためです。
 
 必須のチェックや、下の「手元で確かめる」のコマンドを変えたときは、このファイルを同じ PR で直します。[Gasho.Epic の CONTRIBUTING.md](https://github.com/4rtofl/Gasho.Epic/blob/main/CONTRIBUTING.md) の必須のチェックの表も、同じ親の Issue の中で直します（[この決まりを変えるとき](https://github.com/4rtofl/Gasho.Epic/blob/main/CONTRIBUTING.md#この決まりを変えるとき)）。
 
@@ -34,6 +34,8 @@ PR を出す前に、手元で流すのは次の軽い確かめだけです（[G
 
 ```sh
 pipx run reuse==6.3.0 lint
+cargo fmt --all --check
+node --test ci/gpui-on-main.test.mjs
 ```
 
 Rust と Gradle のビルドと試験（`cargo build`・`cargo clippy`・`cargo test`・`./gradlew`）は手元で流さず、PR の CI に任せます。落ちたら、次で読んで直します。
@@ -44,6 +46,50 @@ gh run view <run の ID> -R 4rtofl/Gasho.Android --log-failed
 ```
 
 試す前にマージされたくないときは、Draft の PR（`gh pr create --draft`）で CI を回します。sub PR の自動マージは Draft を対象にしませんが、CI の `pull_request` は Draft でも走ります。手元でビルドするのは、利用者が頼んだときと、GitHub Actions が使えないときだけです。
+
+## CI
+
+| job | すること |
+| --- | --- |
+| `fmt` | `reuse lint`、`cargo fmt`、固定した Gasho.GPUI のコミットが Gasho.GPUI の main にあること（`ci/gpui-on-main.sh`。Draft の PR では警告だけ） |
+| `test` | Android の要らない所の試験（`tests/`）と、全体の clippy |
+| `rust (arm64-v8a)`・`rust (x86_64)` | アプリのライブラリー（`libgasho_android.so`）を組む |
+| `apk` | APK を組み、Artifact の `gasho-canary-apk` に残す |
+| `emulator` | APK を x86_64 のエミュレーター（API 34）で動かし、試験用のサーバーに登録して確かめる（`ci/emulator.mjs`）。画像・logcat・結果を Artifact の `emulator` に残す |
+
+`ci/emulator.mjs` は、画面の文字を読めません（画面全体が 1 枚の絵で、Android の UI の一覧に文字が出ないため）。決まった位置を押し、試験用のサーバーに届いたもので確かめます。画面の配置が変わって落ちたら、Artifact の画像を見て、台本の初めにある位置を直します。
+
+## 固定するコミットを進める
+
+組み込む Gasho.GPUI と gpui-mobile のコミットは、`Cargo.toml` の `rev` だけで決めます。
+
+1. `Cargo.toml` の `rev` を、新しいコミット（40 桁）に書き換える。gpui-mobile は、[4rtofl/gpui-mobile](https://github.com/4rtofl/gpui-mobile) のブランチ `gasho` のものにする
+2. `cargo update --workspace` で `Cargo.lock` を合わせる。`gpui` が 1 つだけであることを確かめる（`grep -A1 '^name = "gpui"$' Cargo.lock`）。2 つになったときは、Gasho.GPUI と gpui-mobile の gpui の版がそろっていない
+3. `[patch.crates-io.…]` を、Gasho.GPUI の `Cargo.toml` のものに合わせる（足す・直す・消す）。cargo は、組むワークスペースの `[patch]` だけを使うので、Gasho.GPUI に書いてあるだけでは効かない。合わせたら、もう一度 2 を行う
+4. Rust の版（`rust-toolchain.toml`）を、Gasho.GPUI のものに合わせる
+5. PR を出し、`emulator` の画像を見る
+
+main に入れるときの Gasho.GPUI のコミットは、Gasho.GPUI の main にあるものにします。まだ main に無いコミットは、Draft の PR で試します。
+
+## 実機に入れる
+
+1. CI の実行（PR の「Checks」か [Actions](https://github.com/4rtofl/Gasho.Android/actions/workflows/ci.yml)）から、Artifact の `gasho-canary-apk` を受け取って、zip を開く
+
+   ```sh
+   gh run download <run の ID> -R 4rtofl/Gasho.Android -n gasho-canary-apk
+   ```
+
+2. 端末に入れる。どちらかで行う
+   - パソコンから：端末の「開発者向けオプション」で USB デバッグを有効にしてつなぎ、`adb install -r gasho-canary.apk`
+   - 端末だけで：`gasho-canary.apk` を端末に移して開き、「この提供元のアプリを許可」してからインストールする
+3. 「署名が一致しない」と言われて入らないときは、前のアプリをアンインストールしてから入れ、登録し直す。APK は debug の署名で、鍵は CI の実行ごとに変わる
+
+落ちたときや、動きがおかしいときの記録は、`adb logcat -s gasho stderr AndroidRuntime libc` で読めます。
+
+## 残ったこと
+
+- **長く裏にあるあいだの通知**：確かめたのは、アプリを裏に回して数秒後に届く知らせまでです。Android 11 以降は、裏に回ったアプリをしばらくすると止めるので、そのあとは届かない見込みです。届くようにするには、常駐の通知を出すフォアグラウンドサービスが要ります
+- **リンクを開く・ファイルを別のアプリで開く・保存先を選ぶ**：gpui-mobile に実装がまだありません
 
 ## 著作権とライセンスの表示
 
