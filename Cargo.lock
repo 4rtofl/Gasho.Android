@@ -1995,7 +1995,7 @@ dependencies = [
 [[package]]
 name = "gasho-gpui"
 version = "0.1.0"
-source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=14e0b1c642d3b36f866d99d57d879b1044c12c07#14e0b1c642d3b36f866d99d57d879b1044c12c07"
+source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=ebb92fc275d1e66c42586a8b1243212962b3ce81#ebb92fc275d1e66c42586a8b1243212962b3ce81"
 dependencies = [
  "ashpd 0.13.13",
  "async-channel",
@@ -2040,7 +2040,7 @@ dependencies = [
 [[package]]
 name = "gasho-gpui-just-chat"
 version = "0.1.0"
-source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=14e0b1c642d3b36f866d99d57d879b1044c12c07#14e0b1c642d3b36f866d99d57d879b1044c12c07"
+source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=ebb92fc275d1e66c42586a8b1243212962b3ce81#ebb92fc275d1e66c42586a8b1243212962b3ce81"
 dependencies = [
  "serde",
  "web-time",

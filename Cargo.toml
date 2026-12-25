@@ -19,7 +19,7 @@ crate-type = ["cdylib", "lib"]
 # The commits of Gasho.GPUI and of gpui-mobile are pinned here alone: ci/pinned.sh reads them, for the sources the APK
 # takes files of (ci/fetch-sources.sh) and to check that Gasho.GPUI's is on its main (ci/gpui-on-main.sh).
 [target.'cfg(target_os = "android")'.dependencies]
-gasho-gpui = { git = "https://github.com/4rtofl/Gasho.GPUI", rev = "14e0b1c642d3b36f866d99d57d879b1044c12c07", features = ["canary"] }
+gasho-gpui = { git = "https://github.com/4rtofl/Gasho.GPUI", rev = "ebb92fc275d1e66c42586a8b1243212962b3ce81", features = ["canary"] }
 # The branch gasho: upstream's main, and the fix for an activity made anew. Under Apache-2.0, of its three licenses.
 gpui-mobile = { git = "https://github.com/4rtofl/gpui-mobile", rev = "d6d7188775048cd375d68e4025e4bfd31caa5bb1", default-features = false, features = ["clipboard"] }
 # The one both of them draw with.
