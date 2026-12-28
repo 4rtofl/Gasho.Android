@@ -26,7 +26,9 @@ CI（`.github/workflows/ci.yml`）の `fmt`（`reuse lint`）は、まだ必須�
 
 GitHub App の Gasho Epic と Chusai-Bot の Repository access に、Gasho.Android が入っているかを確かめ、無ければ足します（[4rtofl/Gasho.Epic#1766](https://github.com/4rtofl/Gasho.Epic/issues/1766)）。Repository access を変えられるのは、組織 4rtofl のオーナーだけです。
 
-Gasho Triage の App と、bot の workflow（`sub-pr-auto-merge.yml`・`epic-notify.yml`）が使う secret の `TRIAGE_APP_PRIVATE_KEY` は、Gasho.Android に入っています（2026-12-21）。
+Gasho Triage の App と、bot の workflow（`sub-pr-auto-merge.yml`）が使う secret の `TRIAGE_APP_PRIVATE_KEY` は、Gasho.Android に入っています（2026-12-21）。
+
+Issue が立った・閉じた・開き直したことは、Cloudflare の Worker（Gasho.Epic の `infra/github-events`）が Gasho.Epic に知らせます。このリポジトリに、知らせを送る workflow はありません（[4rtofl/Gasho.Epic#1800](https://github.com/4rtofl/Gasho.Epic/issues/1800)）。
 
 ## 手元で確かめる
 
