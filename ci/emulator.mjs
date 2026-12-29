@@ -116,8 +116,15 @@ function picture(name) {
   writeFileSync(path.join(args.out, file), adb(["exec-out", "screencap", "-p"], { encoding: "buffer" }));
 }
 
+/** The keyboard is up, and the app told of it: how much of the window's bottom it hides, in px. */
+async function keyboardUp() {
+  await until("the keyboard is shown", keyboard);
+  return until("the app is told of it", () => hiddenBelow() > height / 5 && hiddenBelow());
+}
 async function type(at, text) {
   tap(at);
+  // The first time, the keyboard takes seconds to start; Android may lose what is typed before.
+  await keyboardUp();
   await wait(1500);
   shell(`input text '${text}'`);
   await wait(1500);
@@ -274,8 +281,7 @@ const checks = {
     await startRegistered();
     await openSession(SECOND_SESSION, "s2");
     tapPx(width / 2, height - hiddenBelow() - MESSAGE_ABOVE * density);
-    await until("the keyboard is shown", keyboard);
-    const below = await until("the app is told of it", () => hiddenBelow() > height / 5 && hiddenBelow());
+    const below = await keyboardUp();
     await wait(2000);
     await shot("keyboard");
     shell("input text hello");
