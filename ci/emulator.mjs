@@ -377,6 +377,10 @@ const say = (line) => {
 };
 
 shell("settings put secure show_ime_with_hard_keyboard 1");
+// The app is in the language the phone is set to, which it reads here: Japanese, as the texts the checks look for. The rest
+// of the emulator stays in English, whose keyboard leaves what is typed as it is.
+shell("su 0 setprop persist.sys.locale ja-JP");
+assert.equal(shell("getprop persist.sys.locale"), "ja-JP", "the emulator is set to Japanese");
 if (args.apk) adb(["install", "-r", args.apk], { timeout: 300_000 });
 // Right after an install, Android may make a new app's activity anew once, as its resources' paths change.
 await wait(15_000);
