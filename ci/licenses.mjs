@@ -44,7 +44,7 @@ function source() {
   const licenses = new Set();
   for (const entry of bill.split(/^(?=FileName: )/m).slice(1)) {
     const file = /^FileName: \.\/(.*)$/m.exec(entry)[1];
-    if (!/^(src|assets|plugins)\//.test(file) || file.startsWith("assets/licenses/")) continue;
+    if (!/^((crates\/[^/]+\/)?src|assets|plugins)\//.test(file) || file.startsWith("assets/licenses/")) continue;
     // Only what a file says with REUSE's own tag: reuse also takes any line with a ©.
     const holders = [...entry.matchAll(/^(?:FileCopyrightText: <text>)?SPDX-FileCopyrightText: (.*?)(?:<\/text>)?$/gm)].map(([, holder]) => holder);
     const ids = [...entry.matchAll(/^LicenseInfoInFile: (.*)$/gm)].map(([, id]) => id);
