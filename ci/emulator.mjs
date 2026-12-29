@@ -121,10 +121,12 @@ async function keyboardUp() {
   await until("the keyboard is shown", keyboard);
   return until("the app is told of it", () => hiddenBelow() > height / 5 && hiddenBelow());
 }
-async function type(at, text) {
+/** Types into the box at `at`. The first time, the keyboard takes seconds to start, and Android may lose what is typed
+ * before it is there. It does not come back for a box pressed after it was put away (the check `reopen`), but for what is
+ * typed then. */
+async function type(at, text, first) {
   tap(at);
-  // The first time, the keyboard takes seconds to start; Android may lose what is typed before.
-  await keyboardUp();
+  if (first) await keyboardUp();
   await wait(1500);
   shell(`input text '${text}'`);
   await wait(1500);
@@ -244,7 +246,7 @@ const checks = {
     shell(`pm clear ${PACKAGE}`);
     await start();
     await shot("registration");
-    await type(CODE_BOX, CODE.replace("-", ""));
+    await type(CODE_BOX, CODE.replace("-", ""), true);
     await shot("code");
     await type(SERVER_URL, server);
     await shot("filled");
@@ -291,6 +293,25 @@ const checks = {
     tapPx(width - SEND_FROM_RIGHT * density, height - below - SEND_ABOVE * density);
     await until("the message is sent", () => told("session.input", "s2").some(({ text }) => text === "hello"));
     await shot("sent");
+  },
+
+  // 完了の条件 4：作業中のセッションで、戻るボタンでキーボードを閉じても作業は止まらず、入力欄をもう一度押すとまた出る
+  async reopen() {
+    await startRegistered();
+    await openSession(FIRST_SESSION, "s1");
+    const box = () => tapPx(width / 2, height - hiddenBelow() - MESSAGE_ABOVE * density);
+    box();
+    await keyboardUp();
+    await wait(2000);
+    await putKeyboardAway();
+    await wait(2000);
+    await shot("away");
+    const stopped = told("session.interrupt", "s1").length;
+    box();
+    const again = await keyboardUp().then(() => true, () => false);
+    await shot("pressed-again");
+    const wrong = [stopped > 0 && "putting the keyboard away stopped the work (session.interrupt)", !again && "the keyboard does not come back"];
+    assert.ok(!wrong.some(Boolean), wrong.filter(Boolean).join("; "));
   },
 
   // 会話のリンク：gpui-mobile はまだ開けない（URL をログに書くだけ）。押しても、落ちずに使い続けられる
