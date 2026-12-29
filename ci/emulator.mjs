@@ -122,11 +122,10 @@ async function keyboardUp() {
   return until("the app is told of it", () => hiddenBelow() > height / 5 && hiddenBelow());
 }
 /** Types into the box at `at`. The first time, the keyboard takes seconds to start, and Android may lose what is typed
- * before it is there. It does not come back for a box pressed after it was put away (the check `reopen`), but for what is
- * typed then. */
-async function type(at, text, first) {
+ * before it is there. */
+async function type(at, text) {
   tap(at);
-  if (first) await keyboardUp();
+  await keyboardUp();
   await wait(1500);
   shell(`input text '${text}'`);
   await wait(1500);
@@ -246,7 +245,7 @@ const checks = {
     shell(`pm clear ${PACKAGE}`);
     await start();
     await shot("registration");
-    await type(CODE_BOX, CODE.replace("-", ""), true);
+    await type(CODE_BOX, CODE.replace("-", ""));
     await shot("code");
     await type(SERVER_URL, server);
     await shot("filled");
@@ -312,6 +311,12 @@ const checks = {
     await shot("pressed-again");
     const wrong = [stopped > 0 && "putting the keyboard away stopped the work (session.interrupt)", !again && "the keyboard does not come back"];
     assert.ok(!wrong.some(Boolean), wrong.filter(Boolean).join("; "));
+    // Not judged: what Back does in the message box once no keyboard shows.
+    await putKeyboardAway();
+    shell("input keyevent KEYCODE_BACK");
+    await wait(3000);
+    await shot("back-without-keyboard");
+    say(`  reopen: Back without the keyboard: session.interrupt ${told("session.interrupt", "s1").length}, ${tried(() => shell("dumpsys window | grep mCurrentFocus"))}`);
   },
 
   // 会話のリンク：gpui-mobile はまだ開けない（URL をログに書くだけ）。押しても、落ちずに使い続けられる

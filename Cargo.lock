@@ -2754,7 +2754,7 @@ dependencies = [
 [[package]]
 name = "gpui-mobile"
 version = "0.1.0"
-source = "git+https://github.com/4rtofl/gpui-mobile?rev=d6d7188775048cd375d68e4025e4bfd31caa5bb1#d6d7188775048cd375d68e4025e4bfd31caa5bb1"
+source = "git+https://github.com/4rtofl/gpui-mobile?rev=ffb53c8a2d2eef5e5b3029f9e5c575f053a5a493#ffb53c8a2d2eef5e5b3029f9e5c575f053a5a493"
 dependencies = [
  "accesskit_android",
  "android-activity",
