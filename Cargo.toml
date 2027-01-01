@@ -19,7 +19,7 @@ crate-type = ["cdylib", "lib"]
 # The commits of Gasho.GPUI and of gpui-mobile are pinned here alone: ci/pinned.sh reads them, for the sources the APK
 # takes files of (ci/fetch-sources.sh) and to check that Gasho.GPUI's is on its main (ci/gpui-on-main.sh).
 [target.'cfg(target_os = "android")'.dependencies]
-gasho-gpui = { git = "https://github.com/4rtofl/Gasho.GPUI", rev = "ead7e5ed41965bc88c4f43a95a314766f612e8cd", features = ["canary"] }
+gasho-gpui = { git = "https://github.com/4rtofl/Gasho.GPUI", rev = "d839e4a4a70c37351bb03684c0fb95741f7a7eb1", features = ["canary"] }
 # The branch gasho: upstream's main, and the fix for an activity made anew. Under Apache-2.0, of its three licenses.
 gpui-mobile = { git = "https://github.com/4rtofl/gpui-mobile", rev = "8a90120bb655b7cc1d98622b621a2b08051f6b06", default-features = false, features = ["clipboard"] }
 # The one both of them draw with.
@@ -51,7 +51,7 @@ rev = "f932877dab365019d20a57cad2520e776ee34e5d"
 # which the app of Android does not build, but cargo picks the versions for all systems. The commit is the one pinned above.
 [patch.crates-io.oxml-layout]
 git = "https://github.com/4rtofl/Gasho.GPUI"
-rev = "ead7e5ed41965bc88c4f43a95a314766f612e8cd"
+rev = "d839e4a4a70c37351bb03684c0fb95741f7a7eb1"
 
 [profile.release]
 lto = "thin"
