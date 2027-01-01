@@ -215,6 +215,11 @@ const entries = [
   entry("u1", "user", 2, "ビルドが落ちています。直してください。"),
   entry("a1", "assistant", 1, `\`Cargo.lock\` のバージョンが合っていませんでした。\n\n- バージョンを合わせました\n- CI を流し直しています 🙏\n- ${LINKED}`),
 ];
+/** The turns of the conversation, which a gasho-daemon of today tells too: the app shows it by pages then, where the card of
+ * a permission takes the keys from the message box. The checks set `paged` for it; the others see it in one piece, as from
+ * an older one. */
+const turns = [{ index: 0, uuid: "u1", ts: entries[0].ts, endTs: entries[1].ts, prompt: entries[0].blocks[0].text, answer: "Cargo.lock のバージョンが合っていませんでした。" }];
+let paged = false;
 const device = { deviceId: "phone", token: `gasho-secret-${Math.random().toString(36).slice(2)}`, name: "Android" };
 const hub = await startWebHub({
   device,
@@ -222,7 +227,7 @@ const hub = await startWebHub({
   snapshot,
   answer: (message) =>
     message.type === "transcript.get"
-      ? { type: "transcript.page", machine: message.machine, sessionId: message.sessionId, entries, start: 0, total: entries.length }
+      ? { type: "transcript.page", machine: message.machine, sessionId: message.sessionId, entries, start: 0, total: entries.length, ...(paged && message.turns ? { turns } : {}) }
       : undefined,
 });
 const server = `http://${HOST}:${new URL(hub.url).port}`;
@@ -305,6 +310,7 @@ const checks = {
   // 完了の条件 4：作業中のセッションで、戻るボタンでキーボードを閉じても、もう一度「戻る」を押しても、作業は止まらない。
   // 閉じたあとに入力欄をもう一度押すと、キーボードがまた出る
   async reopen() {
+    paged = true;
     await startRegistered();
     await openSession(FIRST_SESSION, "s1");
     const box = () => tapPx(width / 2, height - hiddenBelow() - MESSAGE_ABOVE * density);
@@ -329,11 +335,12 @@ const checks = {
     await shot("back-without-keyboard");
     say(`  reopen: in front after Back without the keyboard: ${inFront()}`);
     if (interrupts() > away) wrong.push("Back without the keyboard stopped the work (session.interrupt)");
-    assert.equal(wrong.length, 0, wrong.join("; "));
+    assert.ok(wrong.length === 0, wrong.join("; "));
   },
 
   // 許可の確認のカードが出た直後に「戻る」を押しても、拒否は送られず、カードが残る。拒否は、カードのボタンで送る
   async card() {
+    paged = true;
     await startRegistered();
     await openSession(FIRST_SESSION, "s1");
     const [machine] = snapshot.machines;
@@ -376,7 +383,7 @@ const checks = {
       delete asking.permissionRequests;
       Object.assign(asking, was);
     }
-    assert.equal(wrong.length, 0, wrong.join("; "));
+    assert.ok(wrong.length === 0, wrong.join("; "));
   },
 
   // 会話のリンク：gpui-mobile はまだ開けない（URL をログに書くだけ）。押しても、落ちずに使い続けられる
@@ -479,6 +486,7 @@ await wait(15_000);
 let failed = 0;
 for (const name of wanted) {
   step = name;
+  paged = false;
   const from = log.length;
   let why;
   try {
