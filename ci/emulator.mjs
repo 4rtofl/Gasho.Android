@@ -4,7 +4,8 @@
 
 // Installs the APK on the running emulator and checks what 4rtofl/Gasho.Android#2 says of it, with a stand-in for
 // gasho-hub on this machine: the registration, the list of sessions and a conversation, the app started again, the
-// keyboard, a link, the activity made anew, and a notification. What each check showed is kept as pictures, with the log.
+// keyboard, the card of a permission, a link, the activity made anew, and a notification. What each check showed is kept
+// as pictures, with the log.
 //
 //   node ci/emulator.mjs --apk <app-debug.apk> [--gpui target/gasho-gpui] [--out out] [--only pair,keyboard]
 //
@@ -35,6 +36,7 @@ const PACKAGE = "org.Artofl.gasho.canary";
 const ACTIVITY = `${PACKAGE}/${PACKAGE}.GashoActivity`;
 /** Where the shell keeps the settings (src/shell.rs), from the app's own folder. */
 const CONFIG = "no_backup/config.json";
+const LAUNCH = "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER";
 const CODE = "ABCD-2345";
 /** This machine, as the emulator reaches it. */
 const HOST = "10.0.2.2";
@@ -52,6 +54,9 @@ const LINK = [120, 390];
 const MESSAGE_ABOVE = 117;
 const SEND_ABOVE = 72;
 const SEND_FROM_RIGHT = 52;
+/** The button 「拒否」 of the card of a permission, over the message box: from the left, and from the bottom of what is
+ * seen of the window. */
+const DENY = [116, 170];
 
 mkdirSync(args.out, { recursive: true });
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -139,6 +144,8 @@ async function putKeyboardAway() {
   await wait(1500);
 }
 
+const inFront = () => tried(() => shell("dumpsys activity activities | grep topResumedActivity")).includes(PACKAGE);
+
 const config = () => tried(() => shell(`run-as ${PACKAGE} cat ${CONFIG}`));
 function keep(json) {
   shell(`run-as ${PACKAGE} sh -c 'mkdir -p no_backup && cat > ${CONFIG}'`, { input: json });
@@ -146,7 +153,8 @@ function keep(json) {
 /** Starts the app anew, and waits for its first screen. */
 async function start() {
   shell(`am force-stop ${PACKAGE}`);
-  await open("");
+  // As the launcher does: Back in a screen with nothing to go back to then leaves the activity in the background.
+  await open(LAUNCH);
 }
 async function open(flags) {
   const from = log.length;
@@ -294,29 +302,81 @@ const checks = {
     await shot("sent");
   },
 
-  // 完了の条件 4：作業中のセッションで、戻るボタンでキーボードを閉じても作業は止まらず、入力欄をもう一度押すとまた出る
+  // 完了の条件 4：作業中のセッションで、戻るボタンでキーボードを閉じても、もう一度「戻る」を押しても、作業は止まらない。
+  // 閉じたあとに入力欄をもう一度押すと、キーボードがまた出る
   async reopen() {
     await startRegistered();
     await openSession(FIRST_SESSION, "s1");
     const box = () => tapPx(width / 2, height - hiddenBelow() - MESSAGE_ABOVE * density);
+    const interrupts = () => told("session.interrupt", "s1").length;
+    const before = interrupts();
+    const wrong = [];
     box();
     await keyboardUp();
     await wait(2000);
     await putKeyboardAway();
     await wait(2000);
     await shot("away");
-    const stopped = told("session.interrupt", "s1").length;
+    const away = interrupts();
+    if (away > before) wrong.push("putting the keyboard away stopped the work (session.interrupt)");
     box();
-    const again = await keyboardUp().then(() => true, () => false);
+    if (!(await keyboardUp().then(() => true, () => false))) wrong.push("the keyboard does not come back");
     await shot("pressed-again");
-    const wrong = [stopped > 0 && "putting the keyboard away stopped the work (session.interrupt)", !again && "the keyboard does not come back"];
-    assert.ok(!wrong.some(Boolean), wrong.filter(Boolean).join("; "));
-    // Not judged: what Back does in the message box once no keyboard shows.
     await putKeyboardAway();
+    await wait(2000);
     shell("input keyevent KEYCODE_BACK");
     await wait(3000);
     await shot("back-without-keyboard");
-    say(`  reopen: Back without the keyboard: session.interrupt ${told("session.interrupt", "s1").length}, ${tried(() => shell("dumpsys window | grep mCurrentFocus"))}`);
+    say(`  reopen: in front after Back without the keyboard: ${inFront()}`);
+    if (interrupts() > away) wrong.push("Back without the keyboard stopped the work (session.interrupt)");
+    assert.equal(wrong.length, 0, wrong.join("; "));
+  },
+
+  // 許可の確認のカードが出た直後に「戻る」を押しても、拒否は送られず、カードが残る。拒否は、カードのボタンで送る
+  async card() {
+    await startRegistered();
+    await openSession(FIRST_SESSION, "s1");
+    const [machine] = snapshot.machines;
+    const [asking] = machine.sessions;
+    const was = { ...asking };
+    const ask = (id) => {
+      const request = { id, toolName: "Bash", input: JSON.stringify({ command: "npm publish" }, null, 2), summary: "npm publish", at: Date.now() };
+      Object.assign(asking, { status: "waiting", permissionRequests: [request] });
+      hub.tell({ type: "machine", machine });
+    };
+    const answers = (id) => told("permission.answer", "s1").filter(({ permissionId }) => permissionId === id);
+    const wrong = [];
+    try {
+      let id = "p1";
+      ask(id);
+      await wait(2000);
+      await shot("asked");
+      shell("input keyevent KEYCODE_BACK");
+      await wait(3000);
+      await shot("back");
+      if (answers(id).length > 0) {
+        wrong.push(`Back answered the permission: ${answers(id).map(({ decision }) => decision)}`);
+        // For what the button does to be seen all the same.
+        id = "p2";
+        ask(id);
+      }
+      say(`  card: in front after Back: ${inFront()}`);
+      if (!inFront()) {
+        shell(`am start -W ${LAUNCH} -n ${ACTIVITY}`);
+        await until("the app is in front again", inFront);
+      }
+      await wait(5000);
+      await shot("kept");
+      // Only a card still there has the button.
+      tapPx(DENY[0] * density, height - hiddenBelow() - DENY[1] * density);
+      await until("the button answers", () => answers(id).length > 0, 10_000).catch(({ message }) => wrong.push(message));
+      if (answers(id).some(({ decision }) => decision !== "deny")) wrong.push(`the button answers ${answers(id).map(({ decision }) => decision)}`);
+      await shot("denied");
+    } finally {
+      delete asking.permissionRequests;
+      Object.assign(asking, was);
+    }
+    assert.equal(wrong.length, 0, wrong.join("; "));
   },
 
   // 会話のリンク：gpui-mobile はまだ開けない（URL をログに書くだけ）。押しても、落ちずに使い続けられる
