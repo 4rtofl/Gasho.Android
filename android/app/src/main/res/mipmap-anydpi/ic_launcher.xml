@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 4rtofl
+
+SPDX-License-Identifier: MPL-2.0
+-->
+<!-- icon_hands is Gasho.GPUI's assets/icon-canary/icon-512.png (ci/prepare-apk.sh). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/icon_ground" />
+    <foreground>
+        <inset android:drawable="@drawable/icon_hands" android:inset="8%" />
+    </foreground>
+</adaptive-icon>

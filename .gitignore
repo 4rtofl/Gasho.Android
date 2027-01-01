@@ -1,5 +1,11 @@
+# What cargo builds, and what the APK takes of the sources (ci/fetch-sources.sh, ci/prepare-apk.sh).
 /target
-.gradle/
-build/
-local.properties
+# Gradle's.
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+# The pictures and the log of ci/emulator.mjs.
+/out/
+# macOS.
 .DS_Store
