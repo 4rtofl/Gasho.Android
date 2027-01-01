@@ -2583,7 +2583,7 @@ dependencies = [
 [[package]]
 name = "gasho-gpui"
 version = "0.1.0"
-source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=47e76e8033f2d1b701d057a44ff71dec5e863de1#47e76e8033f2d1b701d057a44ff71dec5e863de1"
+source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=a7b5800918a29db6f24048030c61431eae9c15d7#a7b5800918a29db6f24048030c61431eae9c15d7"
 dependencies = [
  "ashpd 0.13.13",
  "async-channel",
@@ -2663,7 +2663,7 @@ dependencies = [
 [[package]]
 name = "gasho-gpui-core"
 version = "0.1.0"
-source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=47e76e8033f2d1b701d057a44ff71dec5e863de1#47e76e8033f2d1b701d057a44ff71dec5e863de1"
+source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=a7b5800918a29db6f24048030c61431eae9c15d7#a7b5800918a29db6f24048030c61431eae9c15d7"
 dependencies = [
  "ashpd 0.13.13",
  "async-channel",
@@ -2709,7 +2709,7 @@ dependencies = [
 [[package]]
 name = "gasho-gpui-primitives"
 version = "0.1.0"
-source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=47e76e8033f2d1b701d057a44ff71dec5e863de1#47e76e8033f2d1b701d057a44ff71dec5e863de1"
+source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=a7b5800918a29db6f24048030c61431eae9c15d7#a7b5800918a29db6f24048030c61431eae9c15d7"
 dependencies = [
  "egpui",
  "gpui",
@@ -2721,7 +2721,7 @@ dependencies = [
 [[package]]
 name = "gasho-gpui-protocol"
 version = "0.1.0"
-source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=47e76e8033f2d1b701d057a44ff71dec5e863de1#47e76e8033f2d1b701d057a44ff71dec5e863de1"
+source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=a7b5800918a29db6f24048030c61431eae9c15d7#a7b5800918a29db6f24048030c61431eae9c15d7"
 dependencies = [
  "serde",
  "serde_json",
@@ -2730,7 +2730,7 @@ dependencies = [
 [[package]]
 name = "gasho-gpui-ui-kit"
 version = "0.1.0"
-source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=47e76e8033f2d1b701d057a44ff71dec5e863de1#47e76e8033f2d1b701d057a44ff71dec5e863de1"
+source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=a7b5800918a29db6f24048030c61431eae9c15d7#a7b5800918a29db6f24048030c61431eae9c15d7"
 dependencies = [
  "egpui",
  "gasho-gpui-primitives",
@@ -5739,7 +5739,7 @@ dependencies = [
 [[package]]
 name = "oxml-layout"
 version = "0.16.0"
-source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=47e76e8033f2d1b701d057a44ff71dec5e863de1#47e76e8033f2d1b701d057a44ff71dec5e863de1"
+source = "git+https://github.com/4rtofl/Gasho.GPUI?rev=a7b5800918a29db6f24048030c61431eae9c15d7#a7b5800918a29db6f24048030c61431eae9c15d7"
 dependencies = [
  "fontdb 0.23.0",
  "harfrust 0.12.0",
