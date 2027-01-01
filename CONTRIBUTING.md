@@ -64,8 +64,12 @@ gh run view <run の ID> -R 4rtofl/Gasho.Android --log-failed
 組み込む Gasho.GPUI と gpui-mobile のコミットは、`Cargo.toml` の `rev` だけで決めます。
 
 1. `Cargo.toml` の `rev` を、新しいコミット（40 桁）に書き換える。gpui-mobile は、[4rtofl/gpui-mobile](https://github.com/4rtofl/gpui-mobile) のブランチ `gasho` のものにする
-2. `cargo update --workspace` で `Cargo.lock` を合わせる。`gpui` が 1 つだけであることを確かめる（`grep -A1 '^name = "gpui"$' Cargo.lock`）。2 つになったときは、Gasho.GPUI と gpui-mobile の gpui の版がそろっていない
-3. `[patch.crates-io.…]` を、Gasho.GPUI の `Cargo.toml` のもののうち Android で要るものに合わせる（足す・直す・消す）。cargo は、組むワークスペースの `[patch]` だけを使うので、Gasho.GPUI に書いてあるだけでは効かない。いま要るのは `markdown` だけ。gpui の fork（`gpui`・`gpui_platform`・`gpui_platform_web`）は写さない。Windows と Linux の直しで、gpui-mobile が実装する trait の形も変わるため。合わせたら、もう一度 2 を行う
+2. `cargo update --workspace` で `Cargo.lock` を合わせる。`gpui` が 1 つだけであることを確かめる（`grep -A1 '^name = "gpui"$' Cargo.lock`）。2 つになったときは、Gasho.GPUI と gpui-mobile の gpui の版がそろっていない。版が決まらずに止まったときは、3 を先に行い、誤りに出た crate を `cargo update -p <名前>` で上げる
+3. `[patch.crates-io.…]` を、Gasho.GPUI の `Cargo.toml` のものに合わせる（足す・直す・消す）。cargo は、組むワークスペースの `[patch]` だけを使うので、Gasho.GPUI に書いてあるだけでは効かない。いま要るのは次のもの。合わせたら、もう一度 2 を行う
+   - `markdown`：Gasho.GPUI と同じ `rev`
+   - `gpui`：Gasho.GPUI と同じ `rev` の fork（[4rtofl/gpui](https://github.com/4rtofl/gpui)）。進めたときは、gpui-mobile の `Cargo.toml` の `[patch]` と、gpui-mobile が実装する trait の形も合わせる
+   - `gpui_renderer_wgpu`：`gpui` と同じ `rev`。gpui-mobile が直接使うので、Gasho.GPUI には無い
+   - `oxml-layout`：Gasho.GPUI の `vendor/` のもの。`rev` は、1 で書き換えた Gasho.GPUI のコミットにする。Android では組まないが、無いと 2 で版が決まらない
 4. Rust の版（`rust-toolchain.toml`）を、Gasho.GPUI のものに合わせる
 5. PR を出し、`emulator` の画像を見る
 

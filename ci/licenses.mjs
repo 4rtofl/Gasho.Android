@@ -90,12 +90,14 @@ function crates() {
 
   const texts = [];
   const none = [];
-  for (const { name, version, license: named, repository, manifest_path: manifest } of [...linked].map((id) => byId.get(id)).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+  for (const { name, version, license: named, repository, source: from, manifest_path: manifest } of [...linked].map((id) => byId.get(id)).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const { license, not } = CHOSEN[name] ?? { license: named };
     const title = `${name} ${version}${license ? ` (${license})` : ""}`;
     const folder = path.dirname(manifest);
     const files = readdirSync(folder, { withFileTypes: true }).filter((e) => e.isFile() && /^(licen[cs]e|copying|copyright|notice|unlicense)/i.test(e.name) && !not?.test(e.name));
-    if (files.length === 0) none.push(`${title}${repository ? ` ${repository}` : ""}`);
+    // A fork says where it is from in its manifest, not where it is.
+    const home = /^git\+([^?#]+)/.exec(from)?.[1] ?? repository;
+    if (files.length === 0) none.push(`${title}${home ? ` ${home}` : ""}`);
     for (const { name: file } of files) texts.push([title, readFileSync(path.join(folder, file), "utf8")]);
   }
   return [
